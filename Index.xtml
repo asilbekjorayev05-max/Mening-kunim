@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mening Kunim — Moliya va Vazifalar</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome ikonkalar uchun -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PWA asosiy meta teglari -->
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Skrollbarni yashirish (mobil ilova effekti uchun) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Silliq animatsiya */
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex justify-center">
+
+    <!-- Asosiy mobil konteyner -->
+    <div class="w-full max-w-md bg-white min-h-screen shadow-xl flex flex-col relative pb-20">
+        
+        <!-- Yuqori sarlavha (Header) -->
+        <header class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-5 pt-6 pb-8 rounded-b-3xl shadow-md">
+            <div class="flex justify-between items-center mb-2">
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Mening Kunim</h1>
+                    <p id="current-date" class="text-indigo-200 text-xs mt-0.5"></p>
+                </div>
+                <button onclick="openClearModal()" title="Barcha ma'lumotlarni tozalash" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">
+                    <i class="fa-solid fa-rotate-right text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Balans kartochkasi (Faqat Xarajatlar bo'limida ko'rinadi) -->
+            <div id="balance-card" class="mt-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4">
+                <p class="text-indigo-100 text-xs font-medium uppercase tracking-wider">Umumiy balans</p>
+                <h2 id="total-balance" class="text-2xl sm:text-3xl font-bold mt-1 tracking-tight">0 so'm</h2>
+                
+                <div class="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/15">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center">
+                            <i class="fa-solid fa-arrow-down text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-indigo-200">Kirim</p>
+                            <p id="total-income" class="text-sm font-semibold text-emerald-300">0 so'm</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-rose-400/20 text-rose-300 flex items-center justify-center">
+                            <i class="fa-solid fa-arrow-up text-sm"></i>
+                        </div>
+                        <div>
+                            <p class="text-[11px] text-indigo-200">Chiqim</p>
+                            <p id="total-expense" class="text-sm font-semibold text-rose-300">0 so'm</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vazifalar statistikasi (Faqat Vazifalar bo'limida ko'rinadi) -->
+            <div id="tasks-summary-card" class="hidden mt-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-indigo-100 text-xs font-medium uppercase tracking-wider">Bugungi natija</p>
+                        <h2 id="tasks-progress-text" class="text-2xl font-bold mt-1">0 / 0 bajarildi</h2>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center font-bold text-lg" id="tasks-percent">
+                        0%
+                    </div>
+                </div>
+                <div class="w-full bg-white/20 h-2 rounded-full mt-3 overflow-hidden">
+                    <div id="tasks-progress-bar" class="bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Asosiy kontent qismi -->
+        <main class="flex-1 px-4 pt-5 overflow-y-auto no-scrollbar">
+            
+            <!-- 1-BO'LIM: XARAJATLAR (Expenses) -->
+            <section id="section-expenses" class="fade-in space-y-5">
+                
+                <!-- Yangi kirim/chiqim qo'shish formasi -->
+                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 shadow-sm">
+                    <h3 class="text-sm font-semibold text-slate-700 mb-3">Yangi yozuv qo'shish</h3>
+                    
+                    <!-- Kirim / Chiqim tanlovi -->
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-slate-200/70 rounded-xl mb-3">
+                        <button type="button" id="btn-type-expense" onclick="setTransactionType('expense')" class="py-2 text-xs font-semibold rounded-lg bg-white text-rose-600 shadow-sm transition">
+                            <i class="fa-solid fa-minus-circle mr-1"></i> Chiqim
+                        </button>
+                        <button type="button" id="btn-type-income" onclick="setTransactionType('income')" class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition">
+                            <i class="fa-solid fa-plus-circle mr-1"></i> Kirim
+                        </button>
+                    </div>
+
+                    <form id="transaction-form" class="space-y-3">
+                        <div>
+                            <input type="text" id="tx-title" placeholder="Nima uchun? (masalan: Tushlik, Yo'l kira)" required
+                                class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <input type="number" id="tx-amount" placeholder="Summa (so'm)" min="1" required
+                                class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            
+                            <select id="tx-category" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="Oziq-ovqat">🍔 Oziq-ovqat</option>
+                                <option value="Transport">🚕 Transport</option>
+                                <option value="Kommunal">💡 Kommunal</option>
+                                <option value="Xaridlar">🛍️ Xaridlar</option>
+                                <option value="Maosh">💼 Maosh / Daromad</option>
+                                <option value="Boshqa">📦 Boshqa</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-md shadow-indigo-200 transition">
+                            Qo'shish
+                        </button>
+                    </form>
+                </div>
+
+                <!-- So'nggi amallar ro'yxati -->
+                <div>
+                    <div class="flex justify-between items-center mb-2.5">
+                        <h3 class="text-sm font-semibold text-slate-700">So'nggi amallar</h3>
+                        <span id="tx-count" class="text-xs text-slate-400">0 ta</span>
+                    </div>
+                    <div id="transactions-list" class="space-y-2.5 pb-4">
+                        <!-- Dinamik elementlar shu yerga tushadi -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2-BO'LIM: VAZIFALAR (Tasks) -->
+            <section id="section-tasks" class="hidden fade-in space-y-5">
+                
+                <!-- Yangi vazifa qo'shish formasi -->
+                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 shadow-sm">
+                    <h3 class="text-sm font-semibold text-slate-700 mb-3">Yangi vazifa qo'shish</h3>
+                    <form id="task-form" class="space-y-2.5">
+                        <div class="flex gap-2">
+                            <input type="text" id="task-input" placeholder="Vazifani yozing..." required
+                                class="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <select id="task-priority" class="px-2.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="high">🔴 Muhim</option>
+                                <option value="medium" selected>🟡 O'rta</option>
+                                <option value="low">🟢 Oddiy</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-md shadow-indigo-200 transition">
+                            Vazifani saqlash
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Filtr tugmalari -->
+                <div class="flex gap-2 text-xs">
+                    <button onclick="setTaskFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium transition">Barchasi</button>
+                    <button onclick="setTaskFilter('active')" id="filter-active" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-medium transition">Bajarilmagan</button>
+                    <button onclick="setTaskFilter('completed')" id="filter-completed" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-medium transition">Bajarilgan</button>
+                </div>
+
+                <!-- Vazifalar ro'yxati -->
+                <div id="tasks-list" class="space-y-2.5 pb-4">
+                    <!-- Dinamik vazifalar shu yerga tushadi -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Pastki navigatsiya paneli (Bottom Tab Bar) -->
+        <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-slate-200 px-6 py-2.5 flex justify-around items-center z-20">
+            <button onclick="switchTab('expenses')" id="nav-expenses" class="flex flex-col items-center space-y-1 text-indigo-600 transition">
+                <i class="fa-solid fa-wallet text-lg"></i>
+                <span class="text-[11px] font-semibold">Xarajatlar</span>
+            </button>
+            <button onclick="switchTab('tasks')" id="nav-tasks" class="flex flex-col items-center space-y-1 text-slate-400 hover:text-slate-600 transition">
+                <i class="fa-solid fa-list-check text-lg"></i>
+                <span class="text-[11px] font-semibold">Vazifalar</span>
+            </button>
+        </nav>
+
+        <!-- Xabarnoma (Toast message) -->
+        <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+            Saqlandi!
+        </div>
+
+        <!-- Ma'lumotlarni tozalash tasdiqlash oynasi (Custom Modal - alert() o'rniga) -->
+        <div id="clear-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl fade-in">
+                <div class="w-11 h-11 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-3 mx-auto">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h4 class="text-base font-bold text-center text-slate-800">Barchasini o'chirasizmi?</h4>
+                <p class="text-xs text-slate-500 text-center mt-1.5">Barcha xarajatlar va vazifalar ro'yxati butunlay o'chib ketadi.</p>
+                <div class="grid grid-cols-2 gap-2.5 mt-5">
+                    <button onclick="closeClearModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                        Bekor qilish
+                    </button>
+                    <button onclick="clearAllData()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+                        Ha, o'chirish
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- HOLAT (STATE) VA LOCALSTORAGE ---
+        let transactions = JSON.parse(localStorage.getItem('mk_transactions')) || [];
+        let tasks = JSON.parse(localStorage.getItem('mk_tasks')) || [];
+        let currentTxType = 'expense'; // 'expense' yoki 'income'
+        let currentTaskFilter = 'all'; // 'all', 'active', 'completed'
+
+        // Bugungi sanani o'zbek tilida chiqarish
+        function displayCurrentDate() {
+            const months = [
+                'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
+                'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'
+            ];
+            const days = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
+            const now = new Date();
+            const text = `${now.getDate()}-${months[now.getMonth()]}, ${days[now.getDay()]}`;
+            document.getElementById('current-date').textContent = text;
+        }
+
+        // Pul birligini chiroyli formatlash (masalan: 15 000 so'm)
+        function formatMoney(amount) {
+            return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+        }
+
+        // Qisqa xabarnoma (Toast) ko'rsatish
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // --- TABLAR ORASIDA ALMASHISH ---
+        function switchTab(tab) {
+            const secExp = document.getElementById('section-expenses');
+            const secTasks = document.getElementById('section-tasks');
+            const navExp = document.getElementById('nav-expenses');
+            const navTasks = document.getElementById('nav-tasks');
+            const balanceCard = document.getElementById('balance-card');
+            const tasksSummary = document.getElementById('tasks-summary-card');
+
+            if (tab === 'expenses') {
+                secExp.classList.remove('hidden');
+                secTasks.classList.add('hidden');
+                balanceCard.classList.remove('hidden');
+                tasksSummary.classList.add('hidden');
+
+                navExp.classList.replace('text-slate-400', 'text-indigo-600');
+                navTasks.classList.replace('text-indigo-600', 'text-slate-400');
+            } else {
+                secExp.classList.add('hidden');
+                secTasks.classList.remove('hidden');
+                balanceCard.classList.add('hidden');
+                tasksSummary.classList.remove('hidden');
+
+                navTasks.classList.replace('text-slate-400', 'text-indigo-600');
+                navExp.classList.replace('text-indigo-600', 'text-slate-400');
+            }
+        }
+
+        // --- XARAJATLAR LOGIKASI ---
+        function setTransactionType(type) {
+            currentTxType = type;
+            const btnExp = document.getElementById('btn-type-expense');
+            const btnInc = document.getElementById('btn-type-income');
+            const catSelect = document.getElementById('tx-category');
+
+            if (type === 'expense') {
+                btnExp.className = "py-2 text-xs font-semibold rounded-lg bg-white text-rose-600 shadow-sm transition";
+                btnInc.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
+                catSelect.value = "Oziq-ovqat";
+            } else {
+                btnInc.className = "py-2 text-xs font-semibold rounded-lg bg-white text-emerald-600 shadow-sm transition";
+                btnExp.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-800 transition";
+                catSelect.value = "Maosh";
+            }
+        }
+
+        document.getElementById('transaction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const title = document.getElementById('tx-title').value.trim();
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const category = document.getElementById('tx-category').value;
+
+            if (!title || isNaN(amount) || amount <= 0) return;
+
+            const newTx = {
+                id: Date.now(),
+                title,
+                amount,
+                type: currentTxType,
+                category,
+                time: new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
+            };
+
+            transactions.unshift(newTx);
+            saveAndRenderTransactions();
+            this.reset();
+            showToast(currentTxType === 'income' ? "Kirim qo'shildi" : "Chiqim qo'shildi");
+        });
+
+        function deleteTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            saveAndRenderTransactions();
+            showToast("O'chirildi");
+        }
+
+        function saveAndRenderTransactions() {
+            localStorage.setItem('mk_transactions', JSON.stringify(transactions));
+            
+            // Hisob-kitob
+            let income = 0;
+            let expense = 0;
+            transactions.forEach(t => {
+                if (t.type === 'income') income += t.amount;
+                else expense += t.amount;
+            });
+            const balance = income - expense;
+
+            document.getElementById('total-balance').textContent = formatMoney(balance);
+            document.getElementById('total-income').textContent = "+" + formatMoney(income);
+            document.getElementById('total-expense').textContent = "-" + formatMoney(expense);
+            document.getElementById('tx-count').textContent = `${transactions.length} ta`;
+
+            const listEl = document.getElementById('transactions-list');
+            if (transactions.length === 0) {
+                listEl.innerHTML = `
+                    <div class="text-center py-8 bg-slate-50 rounded-2xl b
